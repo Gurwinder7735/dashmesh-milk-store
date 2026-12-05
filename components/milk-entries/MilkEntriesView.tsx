@@ -6,12 +6,13 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import Chip from "@mui/material/Chip";
+import Collapse from "@mui/material/Collapse";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, ClipboardList, Plus, RotateCcw } from "lucide-react";
+import { Calendar, ClipboardList, Plus, RotateCcw, SlidersHorizontal } from "lucide-react";
 import type { MilkEntry, MilkSession, MilkType, Supplier } from "@/types";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -50,6 +51,7 @@ export function MilkEntriesView() {
   const [supplierFilter, setSupplierFilter] = useState<string>("");
   const [sessionFilter, setSessionFilter] = useState<MilkSession | "ALL">("ALL");
   const [milkTypeFilter, setMilkTypeFilter] = useState<MilkType | "ALL">("ALL");
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
 
   const [editingEntry, setEditingEntry] = useState<MilkEntry | null>(null);
   const [deletingEntry, setDeletingEntry] = useState<MilkEntry | null>(null);
@@ -135,137 +137,162 @@ export function MilkEntriesView() {
               placeholder={t("entries.searchPlaceholder")}
             />
 
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-                gap: 1.5,
-              }}
-            >
-              <Autocomplete
-                options={suppliers}
-                value={selectedSupplierOption}
-                getOptionLabel={(option) => option.name}
-                isOptionEqualToValue={(option, val) => option.id === val.id}
-                onChange={(_e, val) => setSupplierFilter(val?.id ?? "")}
-                noOptionsText={t("app.noResults")}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label={t("entries.filterSupplier")}
-                    placeholder={t("entries.allSuppliers")}
-                  />
-                )}
-              />
-
-              <TextField
-                type="date"
-                label={t("entries.filterDate")}
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                slotProps={{
-                  inputLabel: { shrink: true },
-                }}
-              />
-            </Box>
-
-            {/* Quick Date Chips */}
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-              <Chip
-                icon={<Calendar size={15} />}
-                label={t("entries.allDates")}
-                clickable
-                onClick={() => setDateFilter("")}
-                color={dateFilter === "" ? "primary" : "default"}
-                variant={dateFilter === "" ? "filled" : "outlined"}
-              />
-              <Chip
-                label={t("app.today")}
-                clickable
-                onClick={() => setDateFilter(today)}
-                color={dateFilter === today ? "primary" : "default"}
-                variant={dateFilter === today ? "filled" : "outlined"}
-              />
-              <Chip
-                label={t("app.yesterday")}
-                clickable
-                onClick={() => setDateFilter(yesterday)}
-                color={dateFilter === yesterday ? "primary" : "default"}
-                variant={dateFilter === yesterday ? "filled" : "outlined"}
-              />
-            </Stack>
-
-            {/* Session & Milk Type Filter Chips */}
+            {/* Quick Date Chips + More Filters Toggle */}
             <Box
               sx={{
                 display: "flex",
-                flexDirection: { xs: "column", sm: "row" },
-                gap: 1.5,
+                alignItems: "center",
                 justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 1,
               }}
             >
-              <Stack
-                direction="row"
-                spacing={0.75}
-                useFlexGap
-                sx={{ flexWrap: "wrap", alignItems: "center" }}
-              >
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ fontWeight: 700, mr: 0.5 }}
-                >
-                  {t("entries.filterSession")}:
-                </Typography>
-                {(["ALL", "MORNING", "EVENING"] as const).map((sessionOpt) => (
-                  <Chip
-                    key={sessionOpt}
-                    label={
-                      sessionOpt === "ALL"
-                        ? t("app.all")
-                        : sessionOpt === "MORNING"
-                          ? t("milk.morning")
-                          : t("milk.evening")
-                    }
-                    clickable
-                    onClick={() => setSessionFilter(sessionOpt)}
-                    color={sessionFilter === sessionOpt ? "primary" : "default"}
-                    variant={sessionFilter === sessionOpt ? "filled" : "outlined"}
-                  />
-                ))}
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                <Chip
+                  icon={<Calendar size={15} />}
+                  label={t("entries.allDates")}
+                  clickable
+                  onClick={() => setDateFilter("")}
+                  color={dateFilter === "" ? "primary" : "default"}
+                  variant={dateFilter === "" ? "filled" : "outlined"}
+                />
+                <Chip
+                  label={t("app.today")}
+                  clickable
+                  onClick={() => setDateFilter(today)}
+                  color={dateFilter === today ? "primary" : "default"}
+                  variant={dateFilter === today ? "filled" : "outlined"}
+                />
+                <Chip
+                  label={t("app.yesterday")}
+                  clickable
+                  onClick={() => setDateFilter(yesterday)}
+                  color={dateFilter === yesterday ? "primary" : "default"}
+                  variant={dateFilter === yesterday ? "filled" : "outlined"}
+                />
               </Stack>
 
-              <Stack
-                direction="row"
-                spacing={0.75}
-                useFlexGap
-                sx={{ flexWrap: "wrap", alignItems: "center" }}
+              <Button
+                size="small"
+                variant={showMoreFilters ? "contained" : "outlined"}
+                color="primary"
+                startIcon={<SlidersHorizontal size={16} />}
+                onClick={() => setShowMoreFilters((prev) => !prev)}
+                sx={{ minHeight: 38 }}
               >
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ fontWeight: 700, mr: 0.5 }}
-                >
-                  {t("entries.filterMilkType")}:
-                </Typography>
-                {(["ALL", "COW", "BUFFALO"] as const).map((typeOpt) => (
-                  <Chip
-                    key={typeOpt}
-                    label={
-                      typeOpt === "ALL"
-                        ? t("app.all")
-                        : typeOpt === "COW"
-                          ? t("milk.cow")
-                          : t("milk.buffalo")
-                    }
-                    clickable
-                    onClick={() => setMilkTypeFilter(typeOpt)}
-                    color={milkTypeFilter === typeOpt ? "primary" : "default"}
-                    variant={milkTypeFilter === typeOpt ? "filled" : "outlined"}
-                  />
-                ))}
-              </Stack>
+                {t("entries.moreFilters")}
+              </Button>
             </Box>
+
+            <Collapse in={showMoreFilters}>
+              <Stack spacing={2} sx={{ pt: 0.5 }}>
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                    gap: 1.5,
+                  }}
+                >
+                  <Autocomplete
+                    options={suppliers}
+                    value={selectedSupplierOption}
+                    getOptionLabel={(option) => option.name}
+                    isOptionEqualToValue={(option, val) => option.id === val.id}
+                    onChange={(_e, val) => setSupplierFilter(val?.id ?? "")}
+                    noOptionsText={t("app.noResults")}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label={t("entries.filterSupplier")}
+                        placeholder={t("entries.allSuppliers")}
+                      />
+                    )}
+                  />
+
+                  <TextField
+                    type="date"
+                    label={t("entries.filterDate")}
+                    value={dateFilter}
+                    onChange={(e) => setDateFilter(e.target.value)}
+                    slotProps={{
+                      inputLabel: { shrink: true },
+                    }}
+                  />
+                </Box>
+
+                {/* Session & Milk Type Filter Chips */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: { xs: "column", sm: "row" },
+                    gap: 1.5,
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    useFlexGap
+                    sx={{ flexWrap: "wrap", alignItems: "center" }}
+                  >
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ fontWeight: 700, mr: 0.5 }}
+                    >
+                      {t("entries.filterSession")}:
+                    </Typography>
+                    {(["ALL", "MORNING", "EVENING"] as const).map((sessionOpt) => (
+                      <Chip
+                        key={sessionOpt}
+                        label={
+                          sessionOpt === "ALL"
+                            ? t("app.all")
+                            : sessionOpt === "MORNING"
+                              ? t("milk.morning")
+                              : t("milk.evening")
+                        }
+                        clickable
+                        onClick={() => setSessionFilter(sessionOpt)}
+                        color={sessionFilter === sessionOpt ? "primary" : "default"}
+                        variant={sessionFilter === sessionOpt ? "filled" : "outlined"}
+                      />
+                    ))}
+                  </Stack>
+
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    useFlexGap
+                    sx={{ flexWrap: "wrap", alignItems: "center" }}
+                  >
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ fontWeight: 700, mr: 0.5 }}
+                    >
+                      {t("entries.filterMilkType")}:
+                    </Typography>
+                    {(["ALL", "COW", "BUFFALO"] as const).map((typeOpt) => (
+                      <Chip
+                        key={typeOpt}
+                        label={
+                          typeOpt === "ALL"
+                            ? t("app.all")
+                            : typeOpt === "COW"
+                              ? t("milk.cow")
+                              : t("milk.buffalo")
+                        }
+                        clickable
+                        onClick={() => setMilkTypeFilter(typeOpt)}
+                        color={milkTypeFilter === typeOpt ? "primary" : "default"}
+                        variant={milkTypeFilter === typeOpt ? "filled" : "outlined"}
+                      />
+                    ))}
+                  </Stack>
+                </Box>
+              </Stack>
+            </Collapse>
 
             {hasActiveFilters && (
               <Box sx={{ display: "flex", justifyContent: "flex-end" }}>

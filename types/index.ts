@@ -31,6 +31,40 @@ export interface MilkRates {
   buffaloFatRate: number; // INR per 1% fat per KG
 }
 
+export interface GeneratedReportLine {
+  id: string;
+  date: string;
+  session: MilkSession;
+  milkType: MilkType;
+  quantityGrams: number;
+  fat: number;
+  ratePerKg: number;
+  amount: number;
+}
+
+export interface GeneratedReport {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  supplierMobile?: string;
+  supplierAddress?: string;
+  startDate: string;
+  endDate: string;
+  rates: MilkRates;
+  entryCount: number;
+  totalGrams: number;
+  cowGrams: number;
+  buffaloGrams: number;
+  morningGrams: number;
+  eveningGrams: number;
+  cowAmount: number;
+  buffaloAmount: number;
+  totalAmount: number;
+  weightedAvgFat: number;
+  items: GeneratedReportLine[];
+  createdAt: string;
+}
+
 export interface SettingsState {
   language: Language;
   rates: MilkRates;

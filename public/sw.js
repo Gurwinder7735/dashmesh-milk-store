@@ -6,6 +6,7 @@ const PRECACHE_URLS = [
   "/suppliers",
   "/entries",
   "/entries/new",
+  "/reports",
   "/settings",
   "/manifest.webmanifest",
   "/icon-192x192.png",

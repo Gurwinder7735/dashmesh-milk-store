@@ -45,7 +45,12 @@ export const persistStorage: WebStorage = {
   },
 };
 
-export const persistWhitelist = ["suppliers", "milkEntries", "settings"] as const;
+export const persistWhitelist = [
+  "suppliers",
+  "milkEntries",
+  "settings",
+  "reports",
+] as const;
 
 export const persistConfigBase = {
   key: PERSIST_STORAGE_KEY,

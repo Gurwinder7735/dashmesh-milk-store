@@ -13,6 +13,7 @@ import authReducer from "@/features/auth/authSlice";
 import supplierReducer from "@/features/suppliers/supplierSlice";
 import milkEntryReducer from "@/features/milkEntries/milkEntrySlice";
 import settingsReducer from "@/features/settings/settingsSlice";
+import reportReducer from "@/features/reports/reportSlice";
 import { persistConfigBase } from "./persistConfig";
 
 const rootReducer = combineReducers({
@@ -20,6 +21,7 @@ const rootReducer = combineReducers({
   suppliers: supplierReducer,
   milkEntries: milkEntryReducer,
   settings: settingsReducer,
+  reports: reportReducer,
 });
 
 export type RootReducerState = ReturnType<typeof rootReducer>;

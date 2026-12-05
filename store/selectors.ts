@@ -15,6 +15,18 @@ export const selectLanguage = (state: RootState) => state.settings.language;
 export const selectMilkRates = (state: RootState) =>
   state.settings.rates ?? DEFAULT_MILK_RATES;
 
+export const selectReports = (state: RootState) => state.reports?.items ?? [];
+
+export const selectReportsBySupplierId = (supplierId: string) =>
+  createSelector([selectReports], (reports) =>
+    reports.filter((report) => report.supplierId === supplierId),
+  );
+
+export const selectReportById = (reportId: string) =>
+  createSelector([selectReports], (reports) =>
+    reports.find((report) => report.id === reportId),
+  );
+
 export const selectSuppliers = (state: RootState) => state.suppliers.items;
 
 export const selectMilkEntries = (state: RootState) => state.milkEntries.items;

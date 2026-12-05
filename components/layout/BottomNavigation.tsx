@@ -6,7 +6,14 @@ import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Home, PlusCircle, Settings, Users } from "lucide-react";
+import {
+  ClipboardList,
+  FileSpreadsheet,
+  Home,
+  PlusCircle,
+  Settings,
+  Users,
+} from "lucide-react";
 import { useTranslation } from "@/i18n";
 
 interface NavItem {
@@ -159,6 +166,7 @@ export function DesktopSidebar() {
 
   const allItems = [
     ...NAV_ITEMS,
+    { href: "/reports", labelKey: "dashboard.savedBills" as const, icon: FileSpreadsheet, isPrimary: false },
     { href: "/settings", labelKey: "nav.settings" as const, icon: Settings, isPrimary: false },
   ];
 
@@ -184,8 +192,8 @@ export function DesktopSidebar() {
       {allItems.map((item) => {
         const Icon = item.icon;
         const active =
-          item.href === "/settings"
-            ? pathname === "/settings"
+          item.href === "/settings" || item.href === "/reports"
+            ? pathname === item.href
             : isRouteActive(pathname, item.href);
 
         if (item.isPrimary) {

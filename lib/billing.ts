@@ -1,5 +1,8 @@
 import dayjs from "dayjs";
-import type { MilkEntry, MilkRates } from "@/types";
+import type { Language, MilkEntry, MilkRates } from "@/types";
+import { translate } from "@/i18n";
+import { formatDisplayDate } from "@/lib/date";
+import { formatQuantity } from "@/lib/quantity";
 
 export type TenDayCycle =
   | "CYCLE_1"
@@ -199,4 +202,55 @@ const inrFormatter = new Intl.NumberFormat("en-IN", {
 
 export function formatCurrency(amount: number): string {
   return inrFormatter.format(Number.isFinite(amount) ? amount : 0);
+}
+
+export interface ShareableBillSummary {
+  supplierName: string;
+  startDate: string;
+  endDate: string;
+  totalGrams: number;
+  cowGrams: number;
+  cowAmount: number;
+  buffaloGrams: number;
+  buffaloAmount: number;
+  totalAmount: number;
+  entryCount: number;
+}
+
+export function buildBillShareText(
+  bill: ShareableBillSummary,
+  language: Language,
+): string {
+  const storeName = translate(language, "app.name");
+  const header = translate(language, "reports.billStatement");
+  const periodLabel = translate(language, "reports.period");
+  const totalMilkLabel = translate(language, "suppliers.totalMilk");
+  const totalPayableLabel = translate(language, "reports.totalPayable");
+  const cowLabel = translate(language, "suppliers.cowTotal");
+  const buffaloLabel = translate(language, "suppliers.buffaloTotal");
+
+  const lines = [
+    `*${storeName}*`,
+    header,
+    `${bill.supplierName}`,
+    `${periodLabel}: ${formatDisplayDate(bill.startDate, language)} – ${formatDisplayDate(bill.endDate, language)}`,
+    `----------------`,
+    `${totalMilkLabel}: ${formatQuantity(bill.totalGrams, language)} (${bill.entryCount})`,
+  ];
+
+  if (bill.cowGrams > 0) {
+    lines.push(
+      `${cowLabel}: ${formatQuantity(bill.cowGrams, language)} = ${formatCurrency(bill.cowAmount)}`,
+    );
+  }
+  if (bill.buffaloGrams > 0) {
+    lines.push(
+      `${buffaloLabel}: ${formatQuantity(bill.buffaloGrams, language)} = ${formatCurrency(bill.buffaloAmount)}`,
+    );
+  }
+
+  lines.push(`----------------`);
+  lines.push(`*${totalPayableLabel}: ${formatCurrency(bill.totalAmount)}*`);
+
+  return lines.join("\n");
 }
