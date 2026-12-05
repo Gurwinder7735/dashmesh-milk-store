@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import type { Language, MilkEntry, MilkRates } from "@/types";
+import type { GeneratedReportLine, Language, MilkEntry, MilkRates } from "@/types";
 import { translate } from "@/i18n";
 import { formatDisplayDate } from "@/lib/date";
 import { formatQuantity } from "@/lib/quantity";
@@ -208,6 +208,7 @@ export interface ShareableBillSummary {
   supplierName: string;
   startDate: string;
   endDate: string;
+  rates: MilkRates;
   totalGrams: number;
   cowGrams: number;
   cowAmount: number;
@@ -215,6 +216,8 @@ export interface ShareableBillSummary {
   buffaloAmount: number;
   totalAmount: number;
   entryCount: number;
+  weightedAvgFat?: number;
+  items: GeneratedReportLine[];
 }
 
 export function buildBillShareText(
@@ -224,19 +227,51 @@ export function buildBillShareText(
   const storeName = translate(language, "app.name");
   const header = translate(language, "reports.billStatement");
   const periodLabel = translate(language, "reports.period");
+  const appliedRatesLabel = translate(language, "reports.appliedRates");
+  const cowRateLabel = translate(language, "reports.cowRateShort");
+  const buffaloRateLabel = translate(language, "reports.buffaloRateShort");
+  const perFatLabel = translate(language, "reports.perFat");
+  const entriesTitle = translate(language, "reports.entriesBreakdown");
+  const fatLabel = translate(language, "milk.fat");
   const totalMilkLabel = translate(language, "suppliers.totalMilk");
   const totalPayableLabel = translate(language, "reports.totalPayable");
   const cowLabel = translate(language, "suppliers.cowTotal");
   const buffaloLabel = translate(language, "suppliers.buffaloTotal");
+  const kgUnit = translate(language, "milk.kgShort");
 
   const lines = [
     `*${storeName}*`,
     header,
     `${bill.supplierName}`,
     `${periodLabel}: ${formatDisplayDate(bill.startDate, language)} – ${formatDisplayDate(bill.endDate, language)}`,
+    `${appliedRatesLabel}: ${cowRateLabel} ${formatCurrency(bill.rates.cowFatRate)} ${perFatLabel} | ${buffaloRateLabel} ${formatCurrency(bill.rates.buffaloFatRate)} ${perFatLabel}`,
     `----------------`,
-    `${totalMilkLabel}: ${formatQuantity(bill.totalGrams, language)} (${bill.entryCount})`,
   ];
+
+  if (bill.items.length > 0) {
+    lines.push(`*${entriesTitle}:*`);
+    bill.items.forEach((item, index) => {
+      const sessionLabel = translate(
+        language,
+        item.session === "MORNING" ? "milk.morning" : "milk.evening",
+      );
+      const milkTypeLabel = translate(
+        language,
+        item.milkType === "COW" ? "milk.cow" : "milk.buffalo",
+      );
+      lines.push(
+        `${index + 1}. ${formatDisplayDate(item.date, language)} • ${sessionLabel} • ${milkTypeLabel}`,
+      );
+      lines.push(
+        `   ${formatQuantity(item.quantityGrams, language)} | ${fatLabel}: ${item.fat}% | ${formatCurrency(item.ratePerKg)}/${kgUnit} = *${formatCurrency(item.amount)}*`,
+      );
+    });
+    lines.push(`----------------`);
+  }
+
+  lines.push(
+    `${totalMilkLabel}: ${formatQuantity(bill.totalGrams, language)} (${bill.entryCount})`,
+  );
 
   if (bill.cowGrams > 0) {
     lines.push(
