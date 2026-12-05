@@ -1,0 +1,202 @@
+import dayjs from "dayjs";
+import type { MilkEntry, MilkRates } from "@/types";
+
+export type TenDayCycle =
+  | "CYCLE_1"
+  | "CYCLE_2"
+  | "CYCLE_3"
+  | "FULL_MONTH"
+  | "LAST_10_DAYS"
+  | "CUSTOM";
+
+export interface DateRange {
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+}
+
+export interface BillEntryLine {
+  entry: MilkEntry;
+  fatRate: number;
+  ratePerKg: number;
+  amount: number;
+}
+
+export interface SupplierBillReport {
+  startDate: string;
+  endDate: string;
+  rates: MilkRates;
+  items: BillEntryLine[];
+  entryCount: number;
+  totalGrams: number;
+  cowGrams: number;
+  buffaloGrams: number;
+  morningGrams: number;
+  eveningGrams: number;
+  cowAmount: number;
+  buffaloAmount: number;
+  totalAmount: number;
+  weightedAvgFat: number;
+}
+
+export function getTenDayCycleRange(
+  cycle: Exclude<TenDayCycle, "CUSTOM">,
+  yearMonth: string, // YYYY-MM
+): DateRange {
+  if (cycle === "LAST_10_DAYS") {
+    const today = dayjs();
+    return {
+      startDate: today.subtract(9, "day").format("YYYY-MM-DD"),
+      endDate: today.format("YYYY-MM-DD"),
+    };
+  }
+
+  const base = dayjs(`${yearMonth}-01`);
+  const safeBase = base.isValid() ? base : dayjs().startOf("month");
+
+  if (cycle === "CYCLE_1") {
+    return {
+      startDate: safeBase.date(1).format("YYYY-MM-DD"),
+      endDate: safeBase.date(10).format("YYYY-MM-DD"),
+    };
+  }
+
+  if (cycle === "CYCLE_2") {
+    return {
+      startDate: safeBase.date(11).format("YYYY-MM-DD"),
+      endDate: safeBase.date(20).format("YYYY-MM-DD"),
+    };
+  }
+
+  if (cycle === "FULL_MONTH") {
+    return {
+      startDate: safeBase.startOf("month").format("YYYY-MM-DD"),
+      endDate: safeBase.endOf("month").format("YYYY-MM-DD"),
+    };
+  }
+
+  return {
+    startDate: safeBase.date(21).format("YYYY-MM-DD"),
+    endDate: safeBase.endOf("month").format("YYYY-MM-DD"),
+  };
+}
+
+export function getDefaultTenDayCycle(): {
+  cycle: Exclude<TenDayCycle, "CUSTOM" | "LAST_10_DAYS">;
+  yearMonth: string;
+} {
+  const now = dayjs();
+  const day = now.date();
+  const yearMonth = now.format("YYYY-MM");
+  if (day <= 10) return { cycle: "CYCLE_1", yearMonth };
+  if (day <= 20) return { cycle: "CYCLE_2", yearMonth };
+  return { cycle: "CYCLE_3", yearMonth };
+}
+
+export function calculateEntryBilling(
+  entry: MilkEntry,
+  rates: MilkRates,
+): BillEntryLine {
+  const fatRate =
+    entry.milkType === "COW" ? rates.cowFatRate : rates.buffaloFatRate;
+  const quantityKg = entry.quantityGrams / 1000;
+  const ratePerKg = Number((entry.fat * fatRate).toFixed(2));
+  const amount = Number((quantityKg * entry.fat * fatRate).toFixed(2));
+
+  return {
+    entry,
+    fatRate,
+    ratePerKg,
+    amount,
+  };
+}
+
+export function calculateSupplierBillReport(
+  entries: MilkEntry[],
+  supplierId: string,
+  startDate: string,
+  endDate: string,
+  rates: MilkRates,
+): SupplierBillReport {
+  const filtered = entries
+    .filter(
+      (e) =>
+        e.supplierId === supplierId &&
+        (!startDate || e.date >= startDate) &&
+        (!endDate || e.date <= endDate),
+    )
+    .sort((a, b) => {
+      if (a.date !== b.date) {
+        return a.date.localeCompare(b.date);
+      }
+      if (a.session !== b.session) {
+        return a.session === "MORNING" ? -1 : 1;
+      }
+      return a.createdAt.localeCompare(b.createdAt);
+    });
+
+  let totalGrams = 0;
+  let cowGrams = 0;
+  let buffaloGrams = 0;
+  let morningGrams = 0;
+  let eveningGrams = 0;
+  let cowAmount = 0;
+  let buffaloAmount = 0;
+  let weightedFatSum = 0;
+
+  const items: BillEntryLine[] = filtered.map((entry) => {
+    const line = calculateEntryBilling(entry, rates);
+
+    totalGrams += entry.quantityGrams;
+    weightedFatSum += entry.quantityGrams * entry.fat;
+
+    if (entry.session === "MORNING") {
+      morningGrams += entry.quantityGrams;
+    } else {
+      eveningGrams += entry.quantityGrams;
+    }
+
+    if (entry.milkType === "COW") {
+      cowGrams += entry.quantityGrams;
+      cowAmount += line.amount;
+    } else {
+      buffaloGrams += entry.quantityGrams;
+      buffaloAmount += line.amount;
+    }
+
+    return line;
+  });
+
+  const roundedCowAmount = Number(cowAmount.toFixed(2));
+  const roundedBuffaloAmount = Number(buffaloAmount.toFixed(2));
+  const totalAmount = Number((roundedCowAmount + roundedBuffaloAmount).toFixed(2));
+  const weightedAvgFat =
+    totalGrams > 0 ? Number((weightedFatSum / totalGrams).toFixed(2)) : 0;
+
+  return {
+    startDate,
+    endDate,
+    rates,
+    items,
+    entryCount: items.length,
+    totalGrams,
+    cowGrams,
+    buffaloGrams,
+    morningGrams,
+    eveningGrams,
+    cowAmount: roundedCowAmount,
+    buffaloAmount: roundedBuffaloAmount,
+    totalAmount,
+    weightedAvgFat,
+  };
+}
+
+const inrFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+export function formatCurrency(amount: number): string {
+  return inrFormatter.format(Number.isFinite(amount) ? amount : 0);
+}
