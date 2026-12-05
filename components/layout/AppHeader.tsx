@@ -8,6 +8,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { Lock, Settings } from "lucide-react";
 import Link from "next/link";
+import { REQUIRE_PIN } from "@/config/app";
 import { useAppDispatch } from "@/store/hooks";
 import { logout } from "@/features/auth/authSlice";
 import { useTranslation } from "@/i18n";
@@ -86,15 +87,17 @@ export function AppHeader({ title }: AppHeaderProps) {
               <Settings size={21} />
             </IconButton>
           </Tooltip>
-          <Tooltip title={t("app.lockApp")}>
-            <IconButton
-              onClick={() => dispatch(logout())}
-              aria-label={t("app.lockApp")}
-              sx={{ color: "#334155" }}
-            >
-              <Lock size={20} />
-            </IconButton>
-          </Tooltip>
+          {REQUIRE_PIN && (
+            <Tooltip title={t("app.lockApp")}>
+              <IconButton
+                onClick={() => dispatch(logout())}
+                aria-label={t("app.lockApp")}
+                sx={{ color: "#334155" }}
+              >
+                <Lock size={20} />
+              </IconButton>
+            </Tooltip>
+          )}
         </Box>
       </Toolbar>
     </AppBar>

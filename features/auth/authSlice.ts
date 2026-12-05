@@ -1,8 +1,9 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { REQUIRE_PIN } from "@/config/app";
 import type { AuthState } from "@/types";
 
 const initialState: AuthState = {
-  isAuthenticated: false,
+  isAuthenticated: !REQUIRE_PIN,
 };
 
 const authSlice = createSlice({

@@ -22,6 +22,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { REQUIRE_PIN } from "@/config/app";
 import { selectMilkRates } from "@/store/selectors";
 import { logout } from "@/features/auth/authSlice";
 import { setMilkRates } from "@/features/settings/settingsSlice";
@@ -311,43 +312,45 @@ export function SettingsView() {
       </Card>
 
       {/* Security / Lock */}
-      <Card sx={{ p: { xs: 2.25, sm: 3 } }}>
-        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 2 }}>
-          <Box
-            sx={{
-              width: 44,
-              height: 44,
-              borderRadius: "12px",
-              bgcolor: "#FEF3C7",
-              color: "#D97706",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
+      {REQUIRE_PIN && (
+        <Card sx={{ p: { xs: 2.25, sm: 3 } }}>
+          <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5, mb: 2 }}>
+            <Box
+              sx={{
+                width: 44,
+                height: 44,
+                borderRadius: "12px",
+                bgcolor: "#FEF3C7",
+                color: "#D97706",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <ShieldCheck size={22} />
+            </Box>
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                {t("settings.securityTitle")}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {t("settings.securityDesc")}
+              </Typography>
+            </Box>
+          </Box>
+          <Button
+            variant="outlined"
+            color="primary"
+            size="large"
+            fullWidth
+            startIcon={<Lock size={19} />}
+            onClick={() => dispatch(logout())}
           >
-            <ShieldCheck size={22} />
-          </Box>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
-              {t("settings.securityTitle")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {t("settings.securityDesc")}
-            </Typography>
-          </Box>
-        </Box>
-        <Button
-          variant="outlined"
-          color="primary"
-          size="large"
-          fullWidth
-          startIcon={<Lock size={19} />}
-          onClick={() => dispatch(logout())}
-        >
-          {t("settings.lockNow")}
-        </Button>
-      </Card>
+            {t("settings.lockNow")}
+          </Button>
+        </Card>
+      )}
 
       {/* About */}
       <Card sx={{ p: { xs: 2.25, sm: 3 } }}>

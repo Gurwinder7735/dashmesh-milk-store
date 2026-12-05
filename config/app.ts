@@ -1,3 +1,5 @@
+export const REQUIRE_PIN = false;
+
 export const APP_PIN = "1234" as const;
 
 export const PIN_LENGTH = 4;
